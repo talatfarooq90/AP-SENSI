@@ -1,0 +1,2082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aroon Playz - Sensitivity Portal</title>
+    <!-- Firebase SDKs (Compat v10 for Single-File Reliability) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #030303;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: linear-gradient(rgba(0,0,0,0.88), rgba(0,0,0,0.88)), url('https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1920&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            overflow-x: hidden;
+            padding: 15px 15px 85px 15px;
+        }
+
+        /* View Mode Toggle (Mobile vs PC View) */
+        .view-switcher {
+            position: fixed;
+            top: 12px;
+            right: 15px;
+            z-index: 200;
+            display: flex;
+            background: rgba(15, 15, 15, 0.95);
+            border: 1px solid #ff3333;
+            border-radius: 20px;
+            padding: 3px;
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.4);
+        }
+
+        .view-btn {
+            background: transparent;
+            border: none;
+            color: #aaa;
+            padding: 5px 12px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .view-btn.active {
+            background: #ff3333;
+            color: #fff;
+            box-shadow: 0 0 10px rgba(255, 51, 51, 0.8);
+        }
+
+        /* Main Container & View Modes */
+        .app-container {
+            width: 100%;
+            max-width: 460px; /* Default Mobile View */
+            transition: max-width 0.35s ease;
+        }
+
+        body.pc-mode .app-container {
+            max-width: 920px;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            background: rgba(12, 12, 12, 0.97);
+            padding: 26px;
+            border-radius: 18px;
+            box-shadow: 0 0 45px rgba(255, 0, 0, 0.35);
+            border: 2px solid #ff3333;
+            text-align: center;
+            animation: fadeIn 0.35s ease-in-out;
+            position: relative;
+        }
+
+        .active-screen {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Splash Screen */
+        #splash-screen h1 {
+            color: #ff3333;
+            font-size: 32px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px rgba(255, 51, 51, 0.8);
+        }
+
+        #splash-screen p {
+            color: #b3b3b3;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .loading-bar-container {
+            width: 100%;
+            height: 8px;
+            background: #1a1a1a;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        .loading-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff3333, #ff9999);
+            animation: loadProgress 1.8s linear forwards;
+            box-shadow: 0 0 10px #ff3333;
+        }
+
+        @keyframes loadProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+
+        /* Headings & Text */
+        h2 {
+            color: #ff3333;
+            font-size: 22px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+
+        .desc-txt {
+            color: #aaa;
+            font-size: 12.5px;
+            margin-bottom: 16px;
+        }
+
+        /* Status Pill on Dashboard */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 51, 51, 0.14);
+            border: 1px solid #ff3333;
+            padding: 7px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #ff9999;
+            cursor: pointer;
+            margin-bottom: 16px;
+            transition: 0.3s;
+            box-shadow: 0 0 12px rgba(255, 51, 51, 0.3);
+        }
+
+        .status-pill:hover {
+            background: #ff3333;
+            color: #fff;
+        }
+
+        .status-pill.unlocked {
+            border-color: #00cc44;
+            background: rgba(0, 204, 68, 0.15);
+            color: #00cc44;
+            box-shadow: 0 0 12px rgba(0, 204, 68, 0.4);
+        }
+
+        /* Buttons */
+        .action-btn {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, #ff3333, #cc0000);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 13.5px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            margin-top: 10px;
+            transition: 0.3s;
+            letter-spacing: 0.5px;
+        }
+
+        .action-btn:hover {
+            background: linear-gradient(135deg, #ff4d4d, #e60000);
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.8);
+        }
+
+        .action-btn:disabled {
+            background: #2a2a2a !important;
+            color: #777 !important;
+            cursor: not-allowed !important;
+            box-shadow: none !important;
+            border: 1px solid #444;
+        }
+
+        /* Auth Method Tabs & Social Buttons */
+        .auth-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 14px;
+            background: #141414;
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid #2e2e2e;
+        }
+
+        .auth-tab-btn {
+            flex: 1;
+            padding: 8px 6px;
+            background: transparent;
+            border: none;
+            border-radius: 7px;
+            color: #aaa;
+            font-size: 11.5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .auth-tab-btn.active {
+            background: #ff3333;
+            color: #fff;
+            box-shadow: 0 0 10px rgba(255, 51, 51, 0.5);
+        }
+
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #666;
+            font-size: 11px;
+            margin: 14px 0 10px;
+        }
+
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #2b2b2b;
+        }
+
+        .auth-divider span {
+            padding: 0 10px;
+        }
+
+        .google-btn {
+            width: 100%;
+            padding: 11px;
+            background: #ffffff;
+            color: #111111;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+
+        .google-btn:hover {
+            background: #f0f0f0;
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+        }
+
+        /* Forms & Inputs */
+        .input-group {
+            margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 11.5px;
+            color: #ff9999;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 11px 12px;
+            background: #111;
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: #ff3333;
+            box-shadow: 0 0 8px rgba(255, 51, 51, 0.5);
+        }
+
+        .pc-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        body.pc-mode .pc-grid-2 {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .error-msg {
+            color: #ff3333;
+            font-size: 12px;
+            margin-top: 8px;
+            font-weight: bold;
+            display: none;
+            background: rgba(255, 51, 51, 0.12);
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #ff3333;
+        }
+
+        .success-msg {
+            color: #00cc44;
+            font-size: 12px;
+            margin-top: 8px;
+            font-weight: bold;
+            display: none;
+            background: rgba(0, 204, 68, 0.12);
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #00cc44;
+        }
+
+        .switch-auth {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 15px;
+        }
+
+        .switch-auth span {
+            color: #ff3333;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: underline;
+        }
+
+        /* Plans Cards (VIP Store) */
+        .plans-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        body.pc-mode .plans-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .plan-card {
+            background: #151515;
+            border: 1.5px solid #ff3333;
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+            transition: 0.3s;
+        }
+
+        .plan-card.pc-tier {
+            border-color: #ff9900;
+            background: linear-gradient(145deg, #1a140d, #121212);
+        }
+
+        .plan-card.unlocked-card {
+            border-color: #00cc44;
+            box-shadow: 0 0 15px rgba(0, 204, 68, 0.25);
+        }
+
+        .plan-details h3 {
+            font-size: 14px;
+            color: #fff;
+            margin-bottom: 3px;
+        }
+
+        .plan-details .hs-badge {
+            display: inline-block;
+            background: rgba(255, 51, 51, 0.2);
+            color: #ff6666;
+            font-size: 10.5px;
+            font-weight: bold;
+            padding: 2px 7px;
+            border-radius: 4px;
+            margin-bottom: 4px;
+        }
+
+        .plan-card.pc-tier .hs-badge {
+            background: rgba(255, 153, 0, 0.2);
+            color: #ffaa00;
+        }
+
+        .plan-price {
+            font-size: 15px;
+            font-weight: bold;
+            color: #00cc44;
+        }
+
+        .plan-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+        }
+
+        .lock-indicator {
+            font-size: 11px;
+            font-weight: bold;
+            color: #ff4d4d;
+        }
+
+        .lock-indicator.open {
+            color: #00cc44;
+        }
+
+        .buy-plan-btn {
+            background: linear-gradient(135deg, #ff3333, #b30000);
+            color: #fff;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        .plan-card.pc-tier .buy-plan-btn {
+            background: linear-gradient(135deg, #ff9900, #cc6600);
+            color: #000;
+        }
+
+        .buy-plan-btn:hover {
+            transform: scale(1.04);
+        }
+
+        /* Result Box */
+        .result-box {
+            margin-top: 16px;
+            background: #101010;
+            padding: 16px;
+            border-radius: 10px;
+            border: 1.5px solid #00cc44;
+            text-align: left;
+            display: none;
+            box-shadow: 0 0 20px rgba(0, 204, 68, 0.2);
+        }
+
+        .sens-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 7px 0;
+            border-bottom: 1px solid #222;
+            font-size: 12.5px;
+        }
+
+        .sens-row span:last-child {
+            color: #00cc44;
+            font-weight: bold;
+        }
+
+        /* Mode Toggle inside Sensi Screen (Mobile vs PC Emulator) */
+        .sensi-mode-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .sensi-tab-btn {
+            flex: 1;
+            padding: 10px;
+            background: #161616;
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: #aaa;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .sensi-tab-btn.active {
+            border-color: #ff3333;
+            background: rgba(255, 51, 51, 0.15);
+            color: #fff;
+        }
+
+        /* Purchase History Cards */
+        .history-card {
+            background: #151515;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            text-align: left;
+            font-size: 12px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            border-bottom: 1px solid #262626;
+            padding-bottom: 5px;
+        }
+
+        .badge-pending {
+            background: rgba(255, 153, 0, 0.2);
+            color: #ff9900;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 10.5px;
+            font-weight: bold;
+        }
+
+        .badge-verified {
+            background: rgba(0, 204, 68, 0.2);
+            color: #00cc44;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 10.5px;
+            font-weight: bold;
+        }
+
+        .timer-box {
+            background: #1a1100;
+            border: 1px dashed #ff9900;
+            color: #ffaa00;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        .auto-key-banner {
+            background: rgba(0, 204, 68, 0.15);
+            border: 1px solid #00cc44;
+            padding: 8px;
+            border-radius: 6px;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Gift Unboxing Animation */
+        .gift-box-card {
+            background: linear-gradient(135deg, #2b0a0a, #141414);
+            border: 2px solid #ffaa00;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            text-align: center;
+            box-shadow: 0 0 25px rgba(255, 170, 0, 0.35);
+        }
+
+        .gift-emoji {
+            font-size: 42px;
+            display: inline-block;
+            animation: bounceGift 1.2s infinite;
+            cursor: pointer;
+        }
+
+        @keyframes bounceGift {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-7px) scale(1.08); }
+        }
+
+        /* BOTTOM TASKBAR (Exact Left-to-Right Order) */
+        .bottom-taskbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(10, 10, 10, 0.98);
+            border-top: 2px solid #ff3333;
+            display: none;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 4px;
+            z-index: 150;
+            box-shadow: 0 -5px 25px rgba(255, 0, 0, 0.3);
+        }
+
+        .task-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #888;
+            font-size: 10.5px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 5px 8px;
+            border-radius: 8px;
+            transition: 0.25s;
+            flex: 1;
+            max-width: 110px;
+        }
+
+        .task-item .task-icon {
+            font-size: 17px;
+            margin-bottom: 3px;
+        }
+
+        .task-item.active, .task-item:hover {
+            color: #ff3333;
+            background: rgba(255, 51, 51, 0.12);
+        }
+
+        /* POPUP MODAL STYLES */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.88);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: #111;
+            border: 2px solid #ff3333;
+            width: 100%;
+            max-width: 460px;
+            padding: 22px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 0 35px rgba(255, 51, 51, 0.45);
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 12px;
+            right: 15px;
+            color: #aaa;
+            font-size: 22px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .jazzcash-box {
+            background: #1a0808;
+            border: 1.5px solid #ff3333;
+            border-radius: 10px;
+            padding: 12px;
+            margin: 10px 0;
+        }
+
+        .jazzcash-num {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ffaa00;
+            letter-spacing: 1px;
+            margin: 5px 0;
+        }
+
+        .profile-row {
+            display: flex;
+            justify-content: space-between;
+            background: #171717;
+            padding: 11px 13px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 12.5px;
+            border: 1px solid #2e2e2e;
+            text-align: left;
+        }
+
+        .profile-row span:last-child {
+            color: #ff9999;
+            font-weight: bold;
+        }
+
+        #recaptcha-container, #login-recaptcha-container {
+            margin-top: 8px;
+            display: flex;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Right Mobile / PC View Toggle -->
+    <div class="view-switcher">
+        <button class="view-btn active" id="btn-mobile-view" onclick="setViewMode('mobile')">📱 Mobile View</button>
+        <button class="view-btn" id="btn-pc-view" onclick="setViewMode('pc')">💻 PC View</button>
+    </div>
+
+    <div class="app-container">
+
+        <!-- 1. Splash Screen -->
+        <div id="splash-screen" class="screen active-screen">
+            <h1>AROON PLAYZ</h1>
+            <p>Initializing Secure Pro Portal...</p>
+            <div class="loading-bar-container">
+                <div class="loading-bar"></div>
+            </div>
+        </div>
+
+        <!-- 2. Login Screen (Email/Pass, Google & Phone OTP) -->
+        <div id="login-screen" class="screen">
+            <h2>🔐 Security Login</h2>
+            <p class="desc-txt">Login required on every session for account protection</p>
+
+            <!-- Login Method Switcher (Email vs Phone) -->
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab-btn active" id="tab-login-email" onclick="switchLoginMethod('email')">✉️ Email & Pass</button>
+                <button type="button" class="auth-tab-btn" id="tab-login-phone" onclick="switchLoginMethod('phone')">📱 Phone Number</button>
+            </div>
+            
+            <!-- Email & Password Login Form -->
+            <form id="email-login-form" onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <label for="log-email">Email Address</label>
+                    <input type="email" id="log-email" placeholder="Enter your email" required>
+                </div>
+                <div class="input-group">
+                    <label for="log-pass">Password</label>
+                    <input type="password" id="log-pass" placeholder="Enter password" required>
+                </div>
+                <div id="log-error" class="error-msg">⚠️ Invalid Email or Password!</div>
+                <button type="submit" id="login-submit-btn" class="action-btn">Login to Portal</button>
+            </form>
+
+            <!-- Phone Number OTP Login Form -->
+            <div id="phone-login-form" style="display:none;">
+                <div class="input-group">
+                    <label for="login-phone-num">Phone Number (with +92)</label>
+                    <div style="display:flex; gap:6px;">
+                        <input type="tel" id="login-phone-num" placeholder="+923001234567">
+                        <button type="button" id="send-login-otp-btn" onclick="sendLoginPhoneOTP()" style="background:#ff3333; color:#fff; border:none; padding:0 12px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; white-space:nowrap;">Send OTP</button>
+                    </div>
+                </div>
+
+                <div id="login-recaptcha-container"></div>
+
+                <div id="login-otp-box" style="display:none; margin-top:10px;">
+                    <div class="input-group">
+                        <label for="login-otp-code">Enter 6-Digit SMS Code</label>
+                        <input type="text" id="login-otp-code" placeholder="123456" maxlength="6">
+                    </div>
+                    <button type="button" id="verify-login-otp-btn" class="action-btn" style="background:linear-gradient(135deg,#00cc44,#009933);" onclick="verifyLoginPhoneOTP()">Verify & Login</button>
+                </div>
+
+                <div id="phone-log-error" class="error-msg"></div>
+                <div id="phone-log-msg" class="success-msg"></div>
+            </div>
+
+            <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
+
+            <!-- Google Login Button -->
+            <button type="button" class="google-btn" onclick="handleGoogleLogin()">
+                <svg width="18" height="18" viewBox="0 0 48 48">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                Sign in with Google
+            </button>
+
+            <div class="switch-auth">Don't have an account? <span onclick="showScreen('register-screen')">Register here</span></div>
+        </div>
+
+        <!-- 3. Register Screen -->
+        <div id="register-screen" class="screen">
+            <h2>Create Account</h2>
+            <p class="desc-txt">Register your secure gaming profile</p>
+            
+            <form onsubmit="handleRegister(event)">
+                <div class="input-group">
+                    <label for="reg-name">Full Name</label>
+                    <input type="text" id="reg-name" placeholder="Enter your full name" required>
+                </div>
+                <div class="input-group">
+                    <label for="reg-email">Email Address</label>
+                    <input type="email" id="reg-email" placeholder="Enter valid email" required>
+                </div>
+                <div class="input-group">
+                    <label for="reg-pass">Password (Min 6 chars)</label>
+                    <input type="password" id="reg-pass" placeholder="Create strong password" minlength="6" required>
+                </div>
+                <div id="reg-error" class="error-msg"></div>
+                <button type="submit" id="reg-submit-btn" class="action-btn">Register Now</button>
+            </form>
+
+            <div class="auth-divider"><span>OR QUICK SIGN UP</span></div>
+
+            <button type="button" class="google-btn" onclick="handleGoogleLogin()">
+                <svg width="18" height="18" viewBox="0 0 48 48">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                Continue with Google
+            </button>
+
+            <div class="switch-auth">Already registered? <span onclick="showScreen('login-screen')">Login here</span></div>
+        </div>
+
+        <!-- 4. DASHBOARD SCREEN (Left First in Taskbar) -->
+        <div id="dashboard-screen" class="screen">
+            <h2>Aroon Playz Portal</h2>
+            <p class="desc-txt" id="welcome-user-txt">Welcome back!</p>
+
+            <!-- Clickable Status Pill (Opens VIP Plans) -->
+            <div id="dashboard-status-pill" class="status-pill" onclick="switchTab('plans-screen', 'nav-plans')">
+                <span>Status: Free</span> <span>🔒 Upgrade Plans ➔</span>
+            </div>
+
+            <!-- Unbox Gift Banner (Shows when Verified in Firebase) -->
+            <div id="dashboard-gift-alert" style="display:none;" class="gift-box-card">
+                <div class="gift-emoji" onclick="openGiftModal()">🎁</div>
+                <h3 style="color:#ffaa00; font-size:14px; margin-top:5px;">CONGRATULATIONS! REWARD UNLOCKED</h3>
+                <p style="font-size:11.5px; color:#ddd; margin:4px 0 8px;">Your payment is verified! Tap the gift box to unbox your exclusive bonus discount coupon.</p>
+                <button class="buy-plan-btn" style="background:linear-gradient(135deg,#ffaa00,#ff6600); color:#000;" onclick="openGiftModal()">Unbox Gift Now</button>
+            </div>
+
+            <!-- Quick Key Activation Box -->
+            <div style="background:#151515; border:1px solid #333; border-radius:12px; padding:14px; text-align:left; margin-bottom:12px;">
+                <h3 style="font-size:13px; color:#00cc44; margin-bottom:6px;">🔑 Activate 10-Digit Plan Key</h3>
+                <p style="font-size:11px; color:#999; margin-bottom:8px;">Enter your 10-digit key received after payment approval (Valid for 1 Sensitivity Generation).</p>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="dash-key-input" maxlength="10" placeholder="10-Digit Key" style="flex:1; padding:10px; background:#0d0d0d; border:1px solid #444; border-radius:6px; color:#fff; font-size:13px; text-transform:uppercase;">
+                    <button onclick="activatePlanKey()" style="background:#00cc44; color:#000; border:none; padding:0 16px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer;">Activate</button>
+                </div>
+                <div id="key-activate-msg" style="font-size:11.5px; margin-top:6px; font-weight:bold;"></div>
+            </div>
+
+            <!-- Quick Summary Cards -->
+            <div class="pc-grid-2">
+                <div style="background:#161616; border:1px solid #2e2e2e; padding:12px; border-radius:10px; text-align:left;">
+                    <span style="font-size:11px; color:#888;">Active Sensi Credits</span>
+                    <div id="dash-credits-val" style="font-size:16px; font-weight:bold; color:#ff3333; margin-top:3px;">0 Generation Left (Locked)</div>
+                </div>
+                <div style="background:#161616; border:1px solid #2e2e2e; padding:12px; border-radius:10px; text-align:left;">
+                    <span style="font-size:11px; color:#888;">Active Bonus Coupon</span>
+                    <div id="dash-coupon-val" style="font-size:14px; font-weight:bold; color:#ffaa00; margin-top:3px;">No Active Coupon</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. PURCHASES HISTORY SCREEN (2nd in Taskbar) -->
+        <div id="purchases-screen" class="screen">
+            <h2>📦 Purchase History</h2>
+            <p class="desc-txt">Track your JazzCash payments, 24h verification timer & keys</p>
+            <div id="purchases-list-container">
+                <p style="color:#777; font-size:13px; padding:25px 0;">No Data</p>
+            </div>
+        </div>
+
+        <!-- 6. SENSI GENERATOR SCREEN (3rd in Taskbar) -->
+        <div id="sensi-screen" class="screen">
+            <h2>🎯 Sensitivity Lab</h2>
+            <p class="desc-txt" id="sensi-lock-subtitle">Select Mobile or PC Emulator to generate pro settings</p>
+
+            <!-- Toggle Mobile Sensi vs PC Emulator Sensi -->
+            <div class="sensi-mode-tabs">
+                <button class="sensi-tab-btn active" id="tab-mob-sensi" onclick="switchSensiType('mobile')">📱 Mobile Sensi</button>
+                <button class="sensi-tab-btn" id="tab-pc-sensi" onclick="switchSensiType('pc')">🖥️ PC Emulator (85% HS)</button>
+            </div>
+
+            <!-- MOBILE SENSI FORM -->
+            <div id="mobile-sensi-form">
+                <div class="input-group">
+                    <label for="device-name">Enter Real Mobile Device Model</label>
+                    <input type="text" id="device-name" placeholder="e.g. Redmi Note 12, iPhone 13, Infinix Hot 30">
+                </div>
+
+                <div class="pc-grid-2">
+                    <div class="input-group">
+                        <label for="game-version">Select Game Version</label>
+                        <select id="game-version">
+                            <option value="Free Fire">Free Fire</option>
+                            <option value="Free Fire Max">Free Fire Max</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="device-ram">Select Device RAM</label>
+                        <select id="device-ram">
+                            <option value="2GB / 3GB">2GB / 3GB RAM</option>
+                            <option value="4GB / 6GB" selected>4GB / 6GB RAM</option>
+                            <option value="8GB / 12GB+">8GB / 12GB+ RAM</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="device-error-box" class="error-msg">⚠️ Device is not available! Please enter a valid smartphone model.</div>
+
+                <button class="action-btn" id="gen-mob-btn" onclick="generateMobileSensitivity()">Generate Mobile Sensitivity</button>
+            </div>
+
+            <!-- PC EMULATOR ANALYZER FORM -->
+            <div id="pc-sensi-form" style="display:none;">
+                <div class="pc-grid-2">
+                    <div class="input-group">
+                        <label for="pc-emulator">Select Emulator</label>
+                        <select id="pc-emulator">
+                            <option value="BlueStacks 5">BlueStacks 5</option>
+                            <option value="MSI App Player">MSI App Player</option>
+                            <option value="LDPlayer 9">LDPlayer 9</option>
+                            <option value="GameLoop">GameLoop</option>
+                            <option value="SmartGaGa">SmartGaGa</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="pc-ram">PC RAM</label>
+                        <select id="pc-ram">
+                            <option value="4GB">4 GB RAM</option>
+                            <option value="8GB" selected>8 GB RAM</option>
+                            <option value="16GB">16 GB RAM</option>
+                            <option value="32GB+">32 GB+ RAM</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pc-grid-2">
+                    <div class="input-group">
+                        <label for="pc-cpu">Processor (CPU)</label>
+                        <input type="text" id="pc-cpu" placeholder="e.g. Core i5 4th Gen, Ryzen 5 5600">
+                    </div>
+                    <div class="input-group">
+                        <label for="pc-gpu">Graphics Card (GPU)</label>
+                        <input type="text" id="pc-gpu" placeholder="e.g. Intel HD 4600, GTX 1650">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="pc-storage">Free Storage & Drive Type</label>
+                    <select id="pc-storage">
+                        <option value="SSD (Fast Read/Write)">SSD (100GB+ Free)</option>
+                        <option value="HDD (Standard Drive)">HDD (200GB+ Free)</option>
+                    </select>
+                </div>
+
+                <div id="pc-error-box" class="error-msg">⚠️ Please fill your PC Processor and Graphics Card details!</div>
+
+                <button class="action-btn" style="background:linear-gradient(135deg,#ff9900,#cc6600); color:#000;" onclick="analyzeAndGeneratePC()">Analyze Hardware & Generate PC Sensi</button>
+            </div>
+
+            <!-- GENERATED RESULT CONTAINER -->
+            <div id="result-container" class="result-box">
+                <h3 id="res-mode-title" style="color:#00cc44; font-size:13.5px; text-align:center; margin-bottom:10px; text-transform:uppercase;">Config Generated</h3>
+                <div id="res-rows-content"></div>
+                <p style="font-size:11px; color:#ff9900; text-align:center; margin-top:10px; font-weight:bold;">🔒 1-Time Use Completed: Your plan is now locked again. Save or screenshot these settings!</p>
+            </div>
+        </div>
+
+        <!-- 7. VIP STORE / PLANS SCREEN (4th in Taskbar) -->
+        <div id="plans-screen" class="screen">
+            <h2>⚡ VIP Sensitivity Plans</h2>
+            <p class="desc-txt">Unlock 1-Time Pro Generation via JazzCash Instant Verification</p>
+
+            <div class="plans-grid">
+                <!-- Plan 1: Starter Pro -->
+                <div class="plan-card" id="card-starter">
+                    <div class="plan-details">
+                        <h3>Starter Pro</h3>
+                        <span class="hs-badge">45% Headshot Rate</span>
+                        <div class="plan-price">Rs. 250</div>
+                    </div>
+                    <div class="plan-actions">
+                        <span class="lock-indicator" id="lock-starter">🔒 Locked</span>
+                        <button class="buy-plan-btn" onclick="openJazzCashModal('starter', 'Starter Pro (45% HS)', 250)">Purchase</button>
+                    </div>
+                </div>
+
+                <!-- Plan 2: Advanced VIP -->
+                <div class="plan-card" id="card-advanced">
+                    <div class="plan-details">
+                        <h3>Advanced VIP</h3>
+                        <span class="hs-badge">65% Headshot Rate</span>
+                        <div class="plan-price">Rs. 600</div>
+                    </div>
+                    <div class="plan-actions">
+                        <span class="lock-indicator" id="lock-advanced">🔒 Locked</span>
+                        <button class="buy-plan-btn" onclick="openJazzCashModal('advanced', 'Advanced VIP (65% HS)', 600)">Purchase</button>
+                    </div>
+                </div>
+
+                <!-- Plan 3: Legendary Extreme -->
+                <div class="plan-card" id="card-legendary">
+                    <div class="plan-details">
+                        <h3>Legendary Extreme</h3>
+                        <span class="hs-badge">85% Headshot Rate</span>
+                        <div class="plan-price">Rs. 1000</div>
+                    </div>
+                    <div class="plan-actions">
+                        <span class="lock-indicator" id="lock-legendary">🔒 Locked</span>
+                        <button class="buy-plan-btn" onclick="openJazzCashModal('legendary', 'Legendary Extreme (85% HS)', 1000)">Purchase</button>
+                    </div>
+                </div>
+
+                <!-- Plan 4: PC Emulator Pro -->
+                <div class="plan-card pc-tier" id="card-pc">
+                    <div class="plan-details">
+                        <h3>🖥️ PC Emulator Pro</h3>
+                        <span class="hs-badge">85% HS + KeyMapping + Engine</span>
+                        <div class="plan-price">Rs. 1500</div>
+                    </div>
+                    <div class="plan-actions">
+                        <span class="lock-indicator" id="lock-pc">🔒 Locked</span>
+                        <button class="buy-plan-btn" onclick="openJazzCashModal('pc', 'PC Emulator Pro (85% HS)', 1500)">Purchase</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. ME / PROFILE SCREEN (Right Side First in Taskbar) -->
+        <div id="me-screen" class="screen">
+            <h2>👤 My Account</h2>
+            <p class="desc-txt">Account credentials & security verification</p>
+
+            <div class="profile-row">
+                <span>Full Name:</span>
+                <span id="me-name">-</span>
+            </div>
+            <div class="profile-row">
+                <span>Email / Phone:</span>
+                <span id="me-email">-</span>
+            </div>
+            <div class="profile-row">
+                <span>Active Plan Status:</span>
+                <span id="me-status">Free</span>
+            </div>
+
+            <!-- Password Change with Firebase Phone OTP / Email Verification -->
+            <div style="background:#161616; border:1px solid #ff3333; border-radius:10px; padding:14px; margin-top:14px; text-align:left;">
+                <h3 style="font-size:13px; color:#ff3333; margin-bottom:6px; text-transform:uppercase;">🔐 Change Password (OTP Verified)</h3>
+                <p style="font-size:11px; color:#aaa; margin-bottom:10px;">Verify your phone number via Firebase SMS code to authorize password change.</p>
+
+                <div class="input-group">
+                    <label for="otp-phone-input">Phone Number (with +92)</label>
+                    <div style="display:flex; gap:6px;">
+                        <input type="tel" id="otp-phone-input" placeholder="+923001234567">
+                        <button type="button" onclick="sendFirebasePhoneOTP()" style="background:#ff3333; color:#fff; border:none; padding:0 12px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; white-space:nowrap;">Send Code</button>
+                    </div>
+                </div>
+
+                <div id="recaptcha-container"></div>
+
+                <div id="otp-verify-section" style="display:none; margin-top:10px;">
+                    <div class="input-group">
+                        <label for="otp-code-input">Enter 6-Digit SMS Code</label>
+                        <input type="text" id="otp-code-input" placeholder="123456">
+                    </div>
+                    <div class="input-group">
+                        <label for="new-pass-input">New Password</label>
+                        <input type="password" id="new-pass-input" placeholder="Enter new password (min 6 chars)">
+                    </div>
+                    <button type="button" class="action-btn" style="background:linear-gradient(135deg,#00cc44,#009933);" onclick="verifyOTPAndChangePassword()">Verify Code & Update Password</button>
+                </div>
+
+                <!-- Instant Email Reset Backup (If carrier blocks SMS on free tier) -->
+                <div style="margin-top:10px; border-top:1px solid #2b2b2b; padding-top:8px; text-align:center;">
+                    <span style="font-size:11px; color:#999;">SMS delayed? </span>
+                    <span onclick="sendEmailPasswordReset()" style="font-size:11px; color:#ffaa00; cursor:pointer; text-decoration:underline; font-weight:bold;">Send Verification Link to Email Instead</span>
+                </div>
+
+                <div id="pass-change-msg" class="success-msg"></div>
+                <div id="pass-change-err" class="error-msg"></div>
+            </div>
+
+            <button class="action-btn" style="background:#262626; border:1px solid #444; margin-top:15px;" onclick="handleLogout()">Logout Session</button>
+        </div>
+
+    </div>
+
+    <!-- BOTTOM TASKBAR (Exact Left-to-Right Order Requested) -->
+    <!-- Left 1st: Dashboard | 2nd: Purchases | 3rd: Sensi | 4th: VIP Store | Right 1st: Me -->
+    <div class="bottom-taskbar" id="bottom-taskbar">
+        <div class="task-item active" id="nav-dash" onclick="switchTab('dashboard-screen', 'nav-dash')">
+            <span class="task-icon">🏠</span>
+            <span>Dashboard</span>
+        </div>
+        <div class="task-item" id="nav-purchases" onclick="switchTab('purchases-screen', 'nav-purchases')">
+            <span class="task-icon">🧾</span>
+            <span>Purchases</span>
+        </div>
+        <div class="task-item" id="nav-sensi" onclick="switchTab('sensi-screen', 'nav-sensi')">
+            <span class="task-icon">🎯</span>
+            <span>Sensi</span>
+        </div>
+        <div class="task-item" id="nav-plans" onclick="switchTab('plans-screen', 'nav-plans')">
+            <span class="task-icon">⚡</span>
+            <span>VIP Store</span>
+        </div>
+        <div class="task-item" id="nav-me" onclick="switchTab('me-screen', 'nav-me')">
+            <span class="task-icon">👤</span>
+            <span>Me</span>
+        </div>
+    </div>
+
+    <!-- JAZZCASH PAYMENT MODAL -->
+    <div id="jazzcash-modal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeJazzCashModal()">&times;</span>
+            <h2 style="font-size:19px; color:#ff3333;">💳 JazzCash Payment</h2>
+            <p style="font-size:11.5px; color:#ffaa00; font-weight:bold;">⚠️ Payment Only Receive on JazzCash</p>
+
+            <div class="jazzcash-box">
+                <div style="font-size:11px; color:#ccc;">Send Exact Amount to JazzCash Account:</div>
+                <div class="jazzcash-num" id="jc-number-display">03005949891</div>
+                <button onclick="copyJazzCashNumber()" style="background:#ff3333; color:#fff; border:none; padding:4px 12px; border-radius:4px; font-size:10.5px; font-weight:bold; cursor:pointer;">Copy Number</button>
+                <div style="margin-top:8px; font-size:13px; font-weight:bold; color:#00cc44;" id="jc-payable-amount">Payable: Rs. 250</div>
+            </div>
+
+            <!-- Coupon Code Box -->
+            <div class="input-group" style="margin-bottom:10px;">
+                <label for="coupon-code-input" style="color:#ffaa00;">Have a Bonus Coupon Code? (Optional)</label>
+                <div style="display:flex; gap:6px;">
+                    <input type="text" id="coupon-code-input" placeholder="Enter coupon code" style="text-transform:uppercase;">
+                    <button type="button" onclick="applyDiscountCoupon()" style="background:#ffaa00; color:#000; border:none; padding:0 12px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer;">Apply</button>
+                </div>
+                <div id="coupon-feedback" style="font-size:11px; margin-top:4px; font-weight:bold;"></div>
+            </div>
+
+            <div class="input-group">
+                <label for="jc-trx-id">JazzCash Transaction ID (TID)</label>
+                <input type="text" id="jc-trx-id" placeholder="e.g. 012345678912" required>
+            </div>
+
+            <div class="input-group">
+                <label for="jc-screenshot">Upload Payment Screenshot</label>
+                <input type="file" id="jc-screenshot" accept="image/*" required>
+            </div>
+
+            <div id="jc-error" class="error-msg"></div>
+
+            <button class="action-btn" id="submit-jc-btn" style="background:linear-gradient(135deg,#00cc44,#009933);" onclick="submitJazzCashPayment()">Submit Payment & Start 24h Timer</button>
+        </div>
+    </div>
+
+    <!-- GIFT UNBOXING MODAL -->
+    <div id="gift-modal" class="modal-overlay">
+        <div class="modal-content" style="border-color:#ffaa00; box-shadow:0 0 40px rgba(255,170,0,0.5);">
+            <span class="close-modal" onclick="closeGiftModal()">&times;</span>
+            <h2 style="color:#ffaa00; font-size:20px;">🎉 CONGRATULATIONS!</h2>
+            <p style="font-size:12px; color:#ccc; margin-bottom:15px;">Your payment has been verified! Here is your exclusive bonus gift:</p>
+            
+            <div style="font-size:60px; margin:10px 0;">🎁</div>
+            <div style="background:#1a1408; border:1px dashed #ffaa00; padding:14px; border-radius:10px; margin-bottom:12px;">
+                <div style="font-size:12px; color:#aaa;">Your Bonus Discount Coupon:</div>
+                <div id="unboxed-coupon-code" style="font-size:22px; font-weight:bold; color:#00cc44; letter-spacing:2px; margin:5px 0;">AP-GIFT10</div>
+                <div id="unboxed-coupon-desc" style="font-size:12px; color:#ffaa00; font-weight:bold;">10% OFF on your next purchase (Valid for 10 Days)</div>
+            </div>
+
+            <button class="action-btn" style="background:linear-gradient(135deg,#ffaa00,#ff6600); color:#000;" onclick="claimUnboxedGift()">Claim & Copy Coupon</button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. FIREBASE INITIALIZATION (PASTE VALID API KEY FROM FIREBASE CONSOLE)
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "PASTE_YOUR_VALID_FIREBASE_API_KEY_HERE",
+            authDomain: "ap-sensi.firebaseapp.com",
+            databaseURL: "https://ap-sensi-default-rtdb.firebaseio.com",
+            projectId: "ap-sensi",
+            storageBucket: "ap-sensi.firebasestorage.app",
+            messagingSenderId: "221599744533",
+            appId: "1:221599744533:web:f9f9dc48114f31d8e4841c",
+            measurementId: "G-3NXG9Y2ZR4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        // Global State (Never persisted in localStorage so user MUST login every time app opens)
+        let currentUser = null;
+        let userProfileData = null;
+        let selectedPurchasePlan = null;
+        let appliedCouponObj = null;
+        let timerInterval = null;
+        let confirmationResultGlobal = null;
+        let loginConfirmationResultGlobal = null;
+
+        // Splash Screen -> Always Force Login Screen on Fresh Open
+        window.onload = function() {
+            auth.signOut(); // Ensure clean session on every fresh load
+            setTimeout(() => {
+                showScreen('login-screen');
+            }, 1800);
+        };
+
+        // ==========================================
+        // 2. VIEW MODE & NAVIGATION
+        // ==========================================
+        function setViewMode(mode) {
+            if (mode === 'pc') {
+                document.body.classList.add('pc-mode');
+                document.getElementById('btn-pc-view').classList.add('active');
+                document.getElementById('btn-mobile-view').classList.remove('active');
+            } else {
+                document.body.classList.remove('pc-mode');
+                document.getElementById('btn-mobile-view').classList.add('active');
+                document.getElementById('btn-pc-view').classList.remove('active');
+            }
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+            document.getElementById(screenId).classList.add('active-screen');
+
+            const appScreens = ['dashboard-screen', 'purchases-screen', 'sensi-screen', 'plans-screen', 'me-screen'];
+            const taskbar = document.getElementById('bottom-taskbar');
+            if (appScreens.includes(screenId)) {
+                taskbar.style.display = 'flex';
+            } else {
+                taskbar.style.display = 'none';
+            }
+        }
+
+        function switchTab(screenId, navId) {
+            showScreen(screenId);
+            document.querySelectorAll('.task-item').forEach(t => t.classList.remove('active'));
+            if (navId) document.getElementById(navId).classList.add('active');
+
+            if (screenId === 'purchases-screen') loadUserPurchases();
+            if (screenId === 'plans-screen') updatePlansUI();
+            if (screenId === 'me-screen') updateMeUI();
+            if (screenId === 'sensi-screen') updateSensiLockUI();
+        }
+
+        // ==========================================
+        // 3. AUTHENTICATION (EMAIL, GOOGLE & PHONE OTP)
+        // ==========================================
+        function switchLoginMethod(method) {
+            if (method === 'email') {
+                document.getElementById('tab-login-email').classList.add('active');
+                document.getElementById('tab-login-phone').classList.remove('active');
+                document.getElementById('email-login-form').style.display = 'block';
+                document.getElementById('phone-login-form').style.display = 'none';
+            } else {
+                document.getElementById('tab-login-phone').classList.add('active');
+                document.getElementById('tab-login-email').classList.remove('active');
+                document.getElementById('phone-login-form').style.display = 'block';
+                document.getElementById('email-login-form').style.display = 'none';
+            }
+        }
+
+        // Ensure User Node Exists in Firebase Realtime Database (For Google & Phone Logins)
+        async function ensureFirebaseUserProfile(user, fallbackName) {
+            const snap = await db.ref('users/' + user.uid).once('value');
+            if (!snap.exists()) {
+                const profileObj = {
+                    uid: user.uid,
+                    name: user.displayName || fallbackName || "Pro Player",
+                    email: user.email || user.phoneNumber || "N/A",
+                    phone: user.phoneNumber || "",
+                    activePlan: "free",
+                    planLabel: "Free",
+                    canGenerate: false,
+                    createdAt: Date.now()
+                };
+                await db.ref('users/' + user.uid).set(profileObj);
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const pass = document.getElementById('reg-pass').value.trim();
+            const errBox = document.getElementById('reg-error');
+            const btn = document.getElementById('reg-submit-btn');
+
+            btn.disabled = true;
+            btn.innerText = "Creating Account...";
+            errBox.style.display = 'none';
+
+            auth.createUserWithEmailAndPassword(email, pass)
+                .then((cred) => {
+                    const uid = cred.user.uid;
+                    const newUserObj = {
+                        uid: uid,
+                        name: name,
+                        email: email,
+                        activePlan: "free",
+                        planLabel: "Free",
+                        canGenerate: false,
+                        createdAt: Date.now()
+                    };
+                    return db.ref('users/' + uid).set(newUserObj);
+                })
+                .then(() => {
+                    auth.signOut();
+                    btn.disabled = false;
+                    btn.innerText = "Register Now";
+                    alert("Account registered successfully! Please login now.");
+                    showScreen('login-screen');
+                })
+                .catch((error) => {
+                    btn.disabled = false;
+                    btn.innerText = "Register Now";
+                    errBox.innerText = "⚠️ " + error.message;
+                    errBox.style.display = 'block';
+                });
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('log-email').value.trim();
+            const pass = document.getElementById('log-pass').value.trim();
+            const errBox = document.getElementById('log-error');
+            const btn = document.getElementById('login-submit-btn');
+
+            btn.disabled = true;
+            btn.innerText = "Verifying Credentials...";
+            errBox.style.display = 'none';
+
+            auth.signInWithEmailAndPassword(email, pass)
+                .then(async (cred) => {
+                    currentUser = cred.user;
+                    await ensureFirebaseUserProfile(currentUser, email.split('@')[0]);
+                    listenToUserData(currentUser.uid);
+                    btn.disabled = false;
+                    btn.innerText = "Login to Portal";
+                    switchTab('dashboard-screen', 'nav-dash');
+                })
+                .catch((error) => {
+                    btn.disabled = false;
+                    btn.innerText = "Login to Portal";
+                    errBox.innerText = "⚠️ Invalid Email or Password!";
+                    errBox.style.display = 'block';
+                });
+        }
+
+        // Google Sign-In
+        function handleGoogleLogin() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider)
+                .then(async (result) => {
+                    currentUser = result.user;
+                    await ensureFirebaseUserProfile(currentUser, currentUser.displayName || "Google User");
+                    listenToUserData(currentUser.uid);
+                    switchTab('dashboard-screen', 'nav-dash');
+                })
+                .catch((error) => {
+                    alert("Google Sign-In Error: " + error.message);
+                });
+        }
+
+        // Phone Number OTP Login
+        function sendLoginPhoneOTP() {
+            const phone = document.getElementById('login-phone-num').value.trim();
+            const err = document.getElementById('phone-log-error');
+            const msg = document.getElementById('phone-log-msg');
+            const btn = document.getElementById('send-login-otp-btn');
+            err.style.display = 'none';
+            msg.style.display = 'none';
+
+            if (!phone.startsWith('+')) {
+                err.innerText = "⚠️ Enter phone number with country code (e.g. +923001234567)";
+                err.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "Sending...";
+
+            if (!window.loginRecaptchaVerifier) {
+                window.loginRecaptchaVerifier = new firebase.auth.RecaptchaVerifier('login-recaptcha-container', {
+                    'size': 'normal'
+                });
+            }
+
+            auth.signInWithPhoneNumber(phone, window.loginRecaptchaVerifier)
+                .then((confirmationResult) => {
+                    loginConfirmationResultGlobal = confirmationResult;
+                    document.getElementById('login-otp-box').style.display = 'block';
+                    msg.innerText = "✔ SMS Code sent to " + phone;
+                    msg.style.display = 'block';
+                    btn.disabled = false;
+                    btn.innerText = "Send OTP";
+                })
+                .catch((error) => {
+                    btn.disabled = false;
+                    btn.innerText = "Send OTP";
+                    err.innerText = "⚠️ " + error.message;
+                    err.style.display = 'block';
+                });
+        }
+
+        function verifyLoginPhoneOTP() {
+            const code = document.getElementById('login-otp-code').value.trim();
+            const err = document.getElementById('phone-log-error');
+            const btn = document.getElementById('verify-login-otp-btn');
+
+            if (code.length < 6 || !loginConfirmationResultGlobal) {
+                err.innerText = "⚠️ Please enter the 6-digit SMS code!";
+                err.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "Verifying...";
+
+            loginConfirmationResultGlobal.confirm(code)
+                .then(async (result) => {
+                    currentUser = result.user;
+                    await ensureFirebaseUserProfile(currentUser, "Player (" + currentUser.phoneNumber + ")");
+                    listenToUserData(currentUser.uid);
+                    btn.disabled = false;
+                    btn.innerText = "Verify & Login";
+                    switchTab('dashboard-screen', 'nav-dash');
+                })
+                .catch((error) => {
+                    btn.disabled = false;
+                    btn.innerText = "Verify & Login";
+                    err.innerText = "⚠️ Invalid OTP Code: " + error.message;
+                    err.style.display = 'block';
+                });
+        }
+
+        function handleLogout() {
+            auth.signOut();
+            currentUser = null;
+            userProfileData = null;
+            if (timerInterval) clearInterval(timerInterval);
+            showScreen('login-screen');
+        }
+
+        // Real-time Listener for User Profile, Keys & Unclaimed Gifts (Controlled Directly from Firebase)
+        function listenToUserData(uid) {
+            db.ref('users/' + uid).on('value', (snap) => {
+                if (snap.exists()) {
+                    userProfileData = snap.val();
+                    updateDashboardUI();
+                    updatePlansUI();
+                    updateMeUI();
+                    updateSensiLockUI();
+                }
+            });
+        }
+
+        // ==========================================
+        // 4. DASHBOARD, KEYS & GIFT UNBOXING
+        // ==========================================
+        function updateDashboardUI() {
+            if (!userProfileData) return;
+            document.getElementById('welcome-user-txt').innerText = `Welcome, ${userProfileData.name}!`;
+
+            const pill = document.getElementById('dashboard-status-pill');
+            const credVal = document.getElementById('dash-credits-val');
+
+            if (userProfileData.canGenerate) {
+                pill.classList.add('unlocked');
+                pill.innerHTML = `<span>Status: ${userProfileData.planLabel}</span> <span>🔓 1 Credit Ready</span>`;
+                credVal.style.color = "#00cc44";
+                credVal.innerText = `1 Generation Ready (${userProfileData.planLabel})`;
+            } else {
+                pill.classList.remove('unlocked');
+                pill.innerHTML = `<span>Status: Free (Locked)</span> <span>🔒 Upgrade Plans ➔</span>`;
+                credVal.style.color = "#ff3333";
+                credVal.innerText = "0 Generation Left (Locked)";
+            }
+
+            // Check Unboxed Gift Alert
+            const giftAlert = document.getElementById('dashboard-gift-alert');
+            if (userProfileData.pendingGift && !userProfileData.pendingGift.claimed) {
+                giftAlert.style.display = 'block';
+            } else {
+                giftAlert.style.display = 'none';
+            }
+
+            // Active Coupon Display
+            const couponVal = document.getElementById('dash-coupon-val');
+            if (userProfileData.activeCoupon && userProfileData.activeCoupon.expiresAt > Date.now()) {
+                couponVal.innerText = `${userProfileData.activeCoupon.code} (${userProfileData.activeCoupon.percent}% OFF)`;
+            } else {
+                couponVal.innerText = "No Active Coupon";
+            }
+        }
+
+        function activatePlanKey() {
+            const keyInput = document.getElementById('dash-key-input').value.trim().toUpperCase();
+            const msg = document.getElementById('key-activate-msg');
+
+            if (keyInput.length !== 10) {
+                msg.style.color = "#ff3333";
+                msg.innerText = "❌ Please enter a valid 10-digit key!";
+                return;
+            }
+
+            db.ref('keys/' + keyInput).once('value').then((snap) => {
+                if (!snap.exists()) {
+                    msg.style.color = "#ff3333";
+                    msg.innerText = "❌ Invalid 10-Digit Key!";
+                    return;
+                }
+
+                const keyData = snap.val();
+                if (keyData.used) {
+                    msg.style.color = "#ff3333";
+                    msg.innerText = "❌ This key has already been used!";
+                    return;
+                }
+
+                // Mark key as used & unlock 1-time generation for user
+                db.ref('keys/' + keyInput).update({
+                    used: true,
+                    usedBy: currentUser.uid,
+                    usedAt: Date.now()
+                });
+
+                db.ref('users/' + currentUser.uid).update({
+                    activePlan: keyData.planId,
+                    planLabel: keyData.planName,
+                    canGenerate: true
+                });
+
+                document.getElementById('dash-key-input').value = "";
+                msg.style.color = "#00cc44";
+                msg.innerText = `✔ ${keyData.planName} Unlocked! Go to Sensi tab to generate (1-Time Use).`;
+            });
+        }
+
+        // Gift Unboxing Modal
+        function openGiftModal() {
+            if (!userProfileData || !userProfileData.pendingGift) return;
+            const g = userProfileData.pendingGift;
+            document.getElementById('unboxed-coupon-code').innerText = g.code;
+            document.getElementById('unboxed-coupon-desc').innerText = `${g.percent}% Discount on your next purchase (Valid for 10 Days)`;
+            document.getElementById('gift-modal').style.display = 'flex';
+        }
+
+        function closeGiftModal() {
+            document.getElementById('gift-modal').style.display = 'none';
+        }
+
+        function claimUnboxedGift() {
+            if (!userProfileData || !userProfileData.pendingGift) return;
+            const g = userProfileData.pendingGift;
+
+            navigator.clipboard.writeText(g.code);
+
+            db.ref('users/' + currentUser.uid).update({
+                activeCoupon: {
+                    code: g.code,
+                    percent: g.percent,
+                    expiresAt: g.expiresAt || (Date.now() + 10 * 24 * 60 * 60 * 1000)
+                },
+                'pendingGift/claimed': true
+            });
+
+            closeGiftModal();
+            alert(`Coupon ${g.code} (${g.percent}% OFF) claimed & copied! Apply it on your next purchase.`);
+        }
+
+        // ==========================================
+        // 5. VIP PLANS & JAZZCASH PAYMENT SYSTEM
+        // ==========================================
+        function updatePlansUI() {
+            const plans = ['starter', 'advanced', 'legendary', 'pc'];
+            plans.forEach(p => {
+                const lockEl = document.getElementById(`lock-${p}`);
+                const cardEl = document.getElementById(`card-${p}`);
+                if (userProfileData && userProfileData.canGenerate && userProfileData.activePlan === p) {
+                    lockEl.innerText = "🔓 Unlocked (1 Use)";
+                    lockEl.classList.add('open');
+                    cardEl.classList.add('unlocked-card');
+                } else {
+                    lockEl.innerText = "🔒 Locked";
+                    lockEl.classList.remove('open');
+                    cardEl.classList.remove('unlocked-card');
+                }
+            });
+        }
+
+        function openJazzCashModal(planId, planName, basePrice) {
+            selectedPurchasePlan = { planId, planName, basePrice, finalPrice: basePrice };
+            appliedCouponObj = null;
+
+            document.getElementById('jc-payable-amount').innerText = `Payable: Rs. ${basePrice}`;
+            document.getElementById('coupon-code-input').value = "";
+            document.getElementById('coupon-feedback').innerText = "";
+            document.getElementById('jc-trx-id').value = "";
+            document.getElementById('jc-screenshot').value = "";
+            document.getElementById('jc-error').style.display = 'none';
+
+            document.getElementById('jazzcash-modal').style.display = 'flex';
+        }
+
+        function closeJazzCashModal() {
+            document.getElementById('jazzcash-modal').style.display = 'none';
+        }
+
+        function copyJazzCashNumber() {
+            navigator.clipboard.writeText("03005949891");
+            alert("JazzCash Number 03005949891 copied!");
+        }
+
+        function applyDiscountCoupon() {
+            const codeInput = document.getElementById('coupon-code-input').value.trim().toUpperCase();
+            const fb = document.getElementById('coupon-feedback');
+
+            if (!codeInput) return;
+
+            if (userProfileData && userProfileData.activeCoupon && userProfileData.activeCoupon.code === codeInput) {
+                if (userProfileData.activeCoupon.expiresAt < Date.now()) {
+                    fb.style.color = "#ff3333";
+                    fb.innerText = "❌ This coupon has expired (10-day limit passed)!";
+                    return;
+                }
+                const pct = userProfileData.activeCoupon.percent;
+                const discountAmt = Math.round((selectedPurchasePlan.basePrice * pct) / 100);
+                selectedPurchasePlan.finalPrice = selectedPurchasePlan.basePrice - discountAmt;
+                appliedCouponObj = userProfileData.activeCoupon;
+
+                document.getElementById('jc-payable-amount').innerText = `Payable: Rs. ${selectedPurchasePlan.finalPrice} (${pct}% OFF Applied!)`;
+                fb.style.color = "#00cc44";
+                fb.innerText = `✔ Coupon applied! You saved Rs. ${discountAmt}.`;
+            } else {
+                fb.style.color = "#ff3333";
+                fb.innerText = "❌ Invalid or unavailable coupon code!";
+            }
+        }
+
+        // Compress Image to Base64 so it saves cleanly in Firebase RTDB without paid Storage
+        function compressScreenshotToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const maxWidth = 550;
+                        const scale = maxWidth / img.width;
+                        canvas.width = maxWidth;
+                        canvas.height = img.height * scale;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.65));
+                    };
+                };
+                reader.onerror = err => reject(err);
+            });
+        }
+
+        async function submitJazzCashPayment() {
+            const trxId = document.getElementById('jc-trx-id').value.trim();
+            const fileInput = document.getElementById('jc-screenshot');
+            const errBox = document.getElementById('jc-error');
+            const btn = document.getElementById('submit-jc-btn');
+
+            if (!trxId) {
+                errBox.innerText = "⚠️ Please enter your JazzCash Transaction ID!";
+                errBox.style.display = 'block';
+                return;
+            }
+            if (!fileInput.files || !fileInput.files[0]) {
+                errBox.innerText = "⚠️ Please upload your payment screenshot!";
+                errBox.style.display = 'block';
+                return;
+            }
+
+            errBox.style.display = 'none';
+            btn.disabled = true;
+            btn.innerText = "Uploading & Starting 24h Timer...";
+
+            try {
+                const screenshotBase64 = await compressScreenshotToBase64(fileInput.files[0]);
+                const now = Date.now();
+                const expires24h = now + (24 * 60 * 60 * 1000); // Global 24-hour timestamp
+                const purchaseId = 'PUR-' + now;
+
+                const purchaseRecord = {
+                    purchaseId: purchaseId,
+                    uid: currentUser.uid,
+                    userName: userProfileData.name,
+                    userEmail: userProfileData.email,
+                    planId: selectedPurchasePlan.planId,
+                    planName: selectedPurchasePlan.planName,
+                    amountPaid: selectedPurchasePlan.finalPrice,
+                    trxId: trxId,
+                    screenshot: screenshotBase64,
+                    status: "Pending",
+                    createdAt: now,
+                    timerEndsAt: expires24h,
+                    generatedKey: ""
+                };
+
+                await db.ref('purchases/' + purchaseId).set(purchaseRecord);
+
+                // If coupon was used, clear it so it's single-use
+                if (appliedCouponObj) {
+                    await db.ref('users/' + currentUser.uid + '/activeCoupon').remove();
+                }
+
+                btn.disabled = false;
+                btn.innerText = "Submit Payment & Start 24h Timer";
+                closeJazzCashModal();
+                switchTab('purchases-screen', 'nav-purchases');
+            } catch (e) {
+                btn.disabled = false;
+                btn.innerText = "Submit Payment & Start 24h Timer";
+                errBox.innerText = "⚠️ Error submitting payment: " + e.message;
+                errBox.style.display = 'block';
+            }
+        }
+
+        // ==========================================
+        // 6. PURCHASE HISTORY & GLOBAL 24H TIMER
+        // ==========================================
+        function loadUserPurchases() {
+            if (!currentUser) return;
+            const container = document.getElementById('purchases-list-container');
+
+            db.ref('purchases').orderByChild('uid').equalTo(currentUser.uid).on('value', (snap) => {
+                if (!snap.exists()) {
+                    container.innerHTML = `<p style="color:#777; font-size:13px; padding:25px 0;">No Data</p>`;
+                    return;
+                }
+
+                let list = [];
+                snap.forEach(child => { list.push(child.val()); });
+                list.reverse(); // Latest first
+
+                container.innerHTML = "";
+                list.forEach(item => {
+                    const isVerified = item.status === "Verified";
+                    const card = document.createElement('div');
+                    card.className = "history-card";
+                    card.innerHTML = `
+                        <div class="history-header">
+                            <strong style="color:#fff; font-size:13px;">${item.planName}</strong>
+                            <span class="${isVerified ? 'badge-verified' : 'badge-pending'}">${isVerified ? '✔ Verified' : '⏳ Pending'}</span>
+                        </div>
+                        <div style="color:#bbb; margin-bottom:3px;">Amount: <b style="color:#00cc44;">Rs. ${item.amountPaid}</b> | TID: <b>${item.trxId}</b></div>
+                        ${!isVerified ? `<div class="timer-box" data-endtime="${item.timerEndsAt}">⏳ Verification Window: Calculating...</div>` : ''}
+                        ${isVerified && item.generatedKey ? `
+                            <div class="auto-key-banner">
+                                <div>
+                                    <span style="font-size:10px; color:#aaa; display:block;">Your 10-Digit Activation Key:</span>
+                                    <strong style="color:#00cc44; font-size:14px; letter-spacing:1px;">${item.generatedKey}</strong>
+                                </div>
+                                <button onclick="copyKeyAndGo('${item.generatedKey}')" style="background:#00cc44; color:#000; border:none; padding:6px 10px; border-radius:5px; font-size:10.5px; font-weight:bold; cursor:pointer;">Copy & Use</button>
+                            </div>
+                        ` : ''}
+                    `;
+                    container.appendChild(card);
+                });
+
+                startGlobalTimers();
+            });
+        }
+
+        function startGlobalTimers() {
+            if (timerInterval) clearInterval(timerInterval);
+            const updateTimers = () => {
+                document.querySelectorAll('.timer-box').forEach(el => {
+                    const endTime = parseInt(el.getAttribute('data-endtime'));
+                    const diff = endTime - Date.now();
+                    if (diff <= 0) {
+                        el.innerText = "⚠️ 24h Verification Window Elapsed";
+                    } else {
+                        const hrs = Math.floor(diff / (1000 * 60 * 60));
+                        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                        const secs = Math.floor((diff % (1000 * 60)) / 1000);
+                        el.innerText = `⏳ Global Verification Timer: ${String(hrs).padStart(2,'0')}h : ${String(mins).padStart(2,'0')}m : ${String(secs).padStart(2,'0')}s`;
+                    }
+                });
+            };
+            updateTimers();
+            timerInterval = setInterval(updateTimers, 1000);
+        }
+
+        function copyKeyAndGo(key) {
+            navigator.clipboard.writeText(key);
+            document.getElementById('dash-key-input').value = key;
+            switchTab('dashboard-screen', 'nav-dash');
+        }
+
+        // ==========================================
+        // 7. SENSITIVITY LAB (REAL DEVICE CHECK + 1-TIME LOCK + PC ANALYZER)
+        // ==========================================
+        function switchSensiType(type) {
+            if (type === 'mobile') {
+                document.getElementById('tab-mob-sensi').classList.add('active');
+                document.getElementById('tab-pc-sensi').classList.remove('active');
+                document.getElementById('mobile-sensi-form').style.display = 'block';
+                document.getElementById('pc-sensi-form').style.display = 'none';
+            } else {
+                document.getElementById('tab-pc-sensi').classList.add('active');
+                document.getElementById('tab-mob-sensi').classList.remove('active');
+                document.getElementById('pc-sensi-form').style.display = 'block';
+                document.getElementById('mobile-sensi-form').style.display = 'none';
+            }
+            document.getElementById('result-container').style.display = 'none';
+        }
+
+        function updateSensiLockUI() {
+            const sub = document.getElementById('sensi-lock-subtitle');
+            if (userProfileData && userProfileData.canGenerate) {
+                sub.style.color = "#00cc44";
+                sub.innerText = `🔓 Unlocked (${userProfileData.planLabel}) - 1 Generation Credit Available!`;
+            } else {
+                sub.style.color = "#ff9999";
+                sub.innerText = "Free Mode (20-30% HS) | Purchase & activate a key for 45% - 85% Pro HS";
+            }
+        }
+
+        // Strict Real Smartphone Brand & Model Validator (Blocks trolls like "Nokia 3310", "Potato", "abc")
+        function isRealSmartphoneModel(input) {
+            const clean = input.toLowerCase().trim();
+            if (clean.length < 4 || clean.length > 35) return false;
+
+            // Block classic feature phones / troll terms
+            const blockedTerms = ['nokia 3310', 'nokia 1100', 'nokia 105', 'nokia', 'keypad', 'button', 'calculator', 'potato', 'troll', 'test', 'asdf', 'qwer', '1234', 'pc', 'laptop', 'computer', 'samsung fridge', 'iphone 99'];
+            for (let bad of blockedTerms) {
+                if (clean.includes(bad)) return false;
+            }
+
+            // Must match real smartphone brand/series keywords + have a model number/identifier
+            const validBrands = [
+                'samsung', 'galaxy', 'redmi', 'xiaomi', 'mi ', 'poco', 'realme',
+                'infinix', 'hot ', 'note ', 'zero ', 'smart ', 'gt ',
+                'tecno', 'spark', 'camon', 'pova', 'phantom',
+                'vivo', 'iqoo', 'oppo', 'reno', 'find ', 'f19', 'f21', 'a57', 'a15', 'a54',
+                'iphone', 'apple', 'oneplus', 'nord', 'pixel', 'google',
+                'motorola', 'moto ', 'rog', 'asus', 'nothing', 'huawei', 'honor', 'sony', 'xperia', 'itel'
+            ];
+
+            const hasValidBrand = validBrands.some(brand => clean.includes(brand));
+            const hasModelNumberOrSeries = /[0-9]|pro|max|plus|ultra|lite|neo|se|mini|fe|prime/i.test(clean);
+
+            return hasValidBrand && hasModelNumberOrSeries;
+        }
+
+        function generateMobileSensitivity() {
+            const dev = document.getElementById('device-name').value.trim();
+            const gameVer = document.getElementById('game-version').value;
+            const ramVal = document.getElementById('device-ram').value;
+            const errBox = document.getElementById('device-error-box');
+
+            // Validate Real Mobile Device
+            if (!isRealSmartphoneModel(dev)) {
+                errBox.innerText = "⚠️ Device is not available! Enter a real smartphone model (e.g. Redmi Note 11, iPhone 13, Infinix Hot 30).";
+                errBox.style.display = 'block';
+                document.getElementById('result-container').style.display = 'none';
+                return;
+            }
+            errBox.style.display = 'none';
+
+            // Determine Tier & Enforce 1-Time Lock if Pro
+            let tier = "free";
+            if (userProfileData && userProfileData.canGenerate && userProfileData.activePlan !== 'pc') {
+                tier = userProfileData.activePlan;
+            }
+
+            let hash = 0;
+            for (let i = 0; i < dev.length; i++) hash += dev.charCodeAt(i);
+
+            // 200-Scale Modern Free Fire Sensitivity Values
+            let gen = 145, red = 152, x2 = 148, x4 = 155, sniper = 95, freecam = 120, fireBtn = "52%", dpi = "Default (No DPI)", hsRate = "20% to 30% (Free Tier)";
+            let title = `${dev} (${gameVer}) - Free Mode`;
+
+            if (tier === 'starter') {
+                gen = 168 + (hash % 7); red = 174 + (hash % 6); x2 = 170 + (hash % 7); x4 = 176 + (hash % 6); sniper = 115 + (hash % 8); freecam = 140 + (hash % 8);
+                fireBtn = "46%"; dpi = "480 DPI"; hsRate = "45% Headshot Guarantee";
+                title = `${dev} (${ramVal}) - Starter Pro`;
+            } else if (tier === 'advanced') {
+                gen = 182 + (hash % 6); red = 186 + (hash % 5); x2 = 184 + (hash % 6); x4 = 188 + (hash % 5); sniper = 132 + (hash % 8); freecam = 158 + (hash % 7);
+                fireBtn = "43%"; dpi = "540 DPI"; hsRate = "65% Headshot Guarantee";
+                title = `${dev} (${ramVal}) - Advanced VIP`;
+            } else if (tier === 'legendary') {
+                gen = 194 + (hash % 6); red = 196 + (hash % 4); x2 = 195 + (hash % 5); x4 = 198 + (hash % 3); sniper = 148 + (hash % 8); freecam = 175 + (hash % 8);
+                fireBtn = "40%"; dpi = "610 DPI"; hsRate = "85% Extreme Headshot Guarantee";
+                title = `${dev} (${ramVal}) - Legendary Extreme`;
+            }
+
+            document.getElementById('res-mode-title').innerText = title;
+            document.getElementById('res-rows-content').innerHTML = `
+                <div class="sens-row"><span>General (200 Scale):</span> <span>${gen}</span></div>
+                <div class="sens-row"><span>Red Dot:</span> <span>${red}</span></div>
+                <div class="sens-row"><span>2x Scope:</span> <span>${x2}</span></div>
+                <div class="sens-row"><span>4x Scope:</span> <span>${x4}</span></div>
+                <div class="sens-row"><span>Sniper Scope:</span> <span>${sniper}</span></div>
+                <div class="sens-row"><span>Free Look:</span> <span>${freecam}</span></div>
+                <div class="sens-row"><span>Fire Button Size:</span> <span>${fireBtn}</span></div>
+                <div class="sens-row"><span>Recommended DPI:</span> <span>${dpi}</span></div>
+                <div class="sens-row" style="border:none;"><span>Accuracy Rating:</span> <span style="color:#ffaa00;">✔ ${hsRate}</span></div>
+            `;
+            document.getElementById('result-container').style.display = 'block';
+
+            // Lock Plan Immediately After 1 Generation
+            if (tier !== "free") {
+                lockUserAfterOneGeneration();
+            }
+        }
+
+        function analyzeAndGeneratePC() {
+            const emu = document.getElementById('pc-emulator').value;
+            const ram = document.getElementById('pc-ram').value;
+            const cpu = document.getElementById('pc-cpu').value.trim();
+            const gpu = document.getElementById('pc-gpu').value.trim();
+            const storage = document.getElementById('pc-storage').value;
+            const errBox = document.getElementById('pc-error-box');
+
+            if (!userProfileData || !userProfileData.canGenerate || userProfileData.activePlan !== 'pc') {
+                errBox.innerText = "🔒 PC Emulator Pro (85% HS) is Locked! Purchase the Rs. 1500 PC Plan from VIP Store and activate your key first.";
+                errBox.style.display = 'block';
+                return;
+            }
+
+            if (!cpu || !gpu) {
+                errBox.innerText = "⚠️ Please enter both Processor (CPU) and Graphics Card (GPU) for hardware analysis!";
+                errBox.style.display = 'block';
+                return;
+            }
+            errBox.style.display = 'none';
+
+            // Hardware-Aware Calculation
+            const isLowEnd = ram === "4GB" || gpu.toLowerCase().includes("intel") || gpu.toLowerCase().includes("hd");
+            const renderer = isLowEnd ? "DirectX (Compatibility Mode)" : "OpenGL (Hardware Accelerated)";
+            const allocCores = isLowEnd ? "2 Cores" : "4 Cores (High)";
+            const allocRam = ram === "4GB" ? "2048 MB" : "4096 MB";
+            const emuDpi = isLowEnd ? "320 DPI (Smooth Aim)" : "440 DPI (Ultra Snappy)";
+            const xAxis = isLowEnd ? "1.45" : "1.18";
+            const yAxis = isLowEnd ? "2.65 (One-Tap Boost)" : "2.35 (Precision Drag)";
+
+            document.getElementById('res-mode-title').innerText = `🖥️ ${emu} Pro Config (85% HS)`;
+            document.getElementById('res-rows-content').innerHTML = `
+                <div class="sens-row"><span>Hardware Profile:</span> <span>${cpu} | ${gpu} (${ram})</span></div>
+                <div class="sens-row"><span>Emulator Engine:</span> <span>${renderer} | ${allocCores} | ${allocRam}</span></div>
+                <div class="sens-row"><span>Emulator DPI & Tweaks:</span> <span>${emuDpi} | Tweaks: 16450</span></div>
+                <div class="sens-row"><span>Key-Mapping X / Y Axis:</span> <span>X: ${xAxis} | Y: ${yAxis}</span></div>
+                <div class="sens-row"><span>In-Game General / Red Dot:</span> <span>Gen: 188 | Red Dot: 192</span></div>
+                <div class="sens-row"><span>In-Game 2x / 4x / Sniper:</span> <span>2x: 190 | 4x: 195 | Sniper: 125</span></div>
+                <div class="sens-row" style="border:none;"><span>Storage & FPS Optimization:</span> <span style="color:#ffaa00;">${storage} - 90 FPS Locked (85% HS)</span></div>
+            `;
+            document.getElementById('result-container').style.display = 'block';
+
+            // Lock PC Plan After 1 Generation
+            lockUserAfterOneGeneration();
+        }
+
+        function lockUserAfterOneGeneration() {
+            db.ref('users/' + currentUser.uid).update({
+                activePlan: "free",
+                planLabel: "Free (Locked)",
+                canGenerate: false
+            });
+        }
+
+        // ==========================================
+        // 8. PROFILE (ME) & FIREBASE PHONE OTP / EMAIL PASSWORD CHANGE
+        // ==========================================
+        function updateMeUI() {
+            if (!userProfileData) return;
+            document.getElementById('me-name').innerText = userProfileData.name;
+            document.getElementById('me-email').innerText = userProfileData.email;
+            document.getElementById('me-status').innerText = userProfileData.canGenerate ? `${userProfileData.planLabel} (Unlocked)` : "Free (Locked)";
+        }
+
+        function sendFirebasePhoneOTP() {
+            const phone = document.getElementById('otp-phone-input').value.trim();
+            const err = document.getElementById('pass-change-err');
+            const msg = document.getElementById('pass-change-msg');
+            err.style.display = 'none';
+            msg.style.display = 'none';
+
+            if (!phone.startsWith('+')) {
+                err.innerText = "⚠️ Enter phone number with country code (e.g. +923001234567)";
+                err.style.display = 'block';
+                return;
+            }
+
+            if (!window.recaptchaVerifier) {
+                window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+                    'size': 'normal'
+                });
+            }
+
+            auth.signInWithPhoneNumber(phone, window.recaptchaVerifier)
+                .then((confirmationResult) => {
+                    confirmationResultGlobal = confirmationResult;
+                    document.getElementById('otp-verify-section').style.display = 'block';
+                    msg.innerText = "✔ Verification code sent to " + phone;
+                    msg.style.display = 'block';
+                })
+                .catch((error) => {
+                    err.innerText = "⚠️ SMS Error: " + error.message + " (Use Email Reset link below if on free carrier tier)";
+                    err.style.display = 'block';
+                });
+        }
+
+        function verifyOTPAndChangePassword() {
+            const code = document.getElementById('otp-code-input').value.trim();
+            const newPass = document.getElementById('new-pass-input').value.trim();
+            const err = document.getElementById('pass-change-err');
+            const msg = document.getElementById('pass-change-msg');
+
+            if (!code || newPass.length < 6) {
+                err.innerText = "⚠️ Enter the 6-digit SMS code and a new password (min 6 chars).";
+                err.style.display = 'block';
+                return;
+            }
+
+            confirmationResultGlobal.confirm(code)
+                .then(() => {
+                    // Re-authenticate email session & update password
+                    return auth.signInWithEmailAndPassword(userProfileData.email, prompt("Confirm your current password to finalize update:"));
+                })
+                .then((cred) => {
+                    return cred.user.updatePassword(newPass);
+                })
+                .then(() => {
+                    err.style.display = 'none';
+                    msg.innerText = "✔ Phone verified & Password updated successfully!";
+                    msg.style.display = 'block';
+                    document.getElementById('otp-verify-section').style.display = 'none';
+                })
+                .catch((error) => {
+                    err.innerText = "⚠️ " + error.message;
+                    err.style.display = 'block';
+                });
+        }
+
+        function sendEmailPasswordReset() {
+            const err = document.getElementById('pass-change-err');
+            const msg = document.getElementById('pass-change-msg');
+            auth.sendPasswordResetEmail(userProfileData.email)
+                .then(() => {
+                    err.style.display = 'none';
+                    msg.innerText = `✔ Password reset verification link sent to ${userProfileData.email}!`;
+                    msg.style.display = 'block';
+                })
+                .catch((error) => {
+                    err.innerText = "⚠️ " + error.message;
+                    err.style.display = 'block';
+                });
+        }
+    </script>
+</body>
+</html>
